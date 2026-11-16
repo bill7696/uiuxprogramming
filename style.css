@@ -11,7 +11,8 @@ body {
 }
 
 /* 주요 영역의 폭과 좌우 여백을 맞춥니다. */
-.site-header,
+.header-inner,
+.hero,
 main,
 .site-footer {
   width: 100%;
@@ -21,9 +22,32 @@ main,
   padding-right: 24px;
 }
 
+/* 상단 메뉴 막대. 스크롤해도 위에 붙어 있어 현재 위치를 계속 볼 수 있습니다. */
 .site-header {
-  padding-top: 72px;
-  padding-bottom: 48px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid #dfe4ef;
+  background-color: #fff;
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.brand { font-size: 18px; font-weight: 700; }
+
+/* 메뉴로 도착한 section 의 제목이 상단 막대에 가리지 않게 합니다. */
+main section { scroll-margin-top: 88px; }
+
+.hero {
+  padding-top: 56px;
+  padding-bottom: 40px;
 }
 
 /* 제목 크기로 정보의 읽는 순서를 만듭니다. */
@@ -61,20 +85,54 @@ h3 { margin-bottom: 10px; font-size: 20px; }
   font-size: 14px;
 }
 
-/* 메뉴를 한 줄로 배치하고 상태 변화를 보여줍니다. */
-.site-nav { display: flex; gap: 12px; }
+/* 메뉴를 로고 오른쪽에 한 줄로 배치하고 상태 변화를 보여줍니다. */
+.main-nav { margin-left: auto; }
 
-.site-nav a {
+.main-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.main-nav a {
+  display: block;
   padding: 10px 14px;
   border-radius: 8px;
-  color: inherit;
+  color: #5e6272;
   font-weight: 700;
   text-decoration: none;
   transition: background-color .2s ease, color .2s ease;
 }
 
-.site-nav a:hover { color: #1a5fd0; background-color: #eaf2ff; }
-.site-nav a:focus-visible { outline: 3px solid #a9c6ff; outline-offset: 3px; }
+.main-nav a:hover { color: #1a5fd0; background-color: #f2f7ff; }
+.main-nav a:focus-visible { outline: 3px solid #a9c6ff; outline-offset: 3px; }
+
+/* 현재 위치. hover 와 달리 배경과 아래 선 두 가지로 계속 보여줍니다. */
+.main-nav a.is-current {
+  color: #2f6fed;
+  background-color: #eaf2ff;
+  box-shadow: inset 0 -3px 0 #2f6fed;
+}
+
+/* 모바일 메뉴 버튼. 넓은 화면에서는 숨깁니다. */
+.menu-toggle {
+  display: none;
+  margin-left: auto;
+  padding: 10px 16px;
+  border: 1px solid #2f6fed;
+  border-radius: 8px;
+  color: #2f6fed;
+  font: inherit;
+  font-weight: 700;
+  background-color: #fff;
+  cursor: pointer;
+}
+
+.menu-toggle:focus-visible { outline: 3px solid #a9c6ff; outline-offset: 3px; }
 
 /* 서비스 소개의 글과 이미지를 가로로 배치합니다. */
 .about-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 40px; }
@@ -367,6 +425,36 @@ input[type="email"].is-invalid:focus-visible {
 
 .flow-dialog::backdrop { background-color: rgba(27, 34, 51, .6); }
 
+/* 알림 목록 필터. 선택된 버튼은 채운 배경과 굵은 테두리로 구분합니다. */
+.alert-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-button {
+  padding: 8px 16px;
+  border: 1px solid #bfc6d6;
+  border-radius: 999px;
+  color: #5e6272;
+  font: inherit;
+  font-weight: 700;
+  background-color: #fff;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+.filter-button:hover { color: #1a5fd0; border-color: #2f6fed; }
+.filter-button:focus-visible { outline: 3px solid #a9c6ff; outline-offset: 3px; }
+
+.filter-button.is-active {
+  border: 2px solid #1a5fd0;
+  padding: 7px 15px;
+  color: #fff;
+  background-color: #2f6fed;
+}
+
 /* 등록한 알림 목록. 항목마다 카드 한 줄이고, 비어 있으면 안내 문구만 보입니다. */
 .list-count {
   margin-bottom: 16px;
@@ -462,12 +550,22 @@ body.dark {
 }
 
 body.dark p,
-body.dark .site-nav a,
+body.dark .main-nav a,
 body.dark .header-description,
 body.dark .site-footer,
 body.dark .count { color: #d8d8e2; }
 
-body.dark .site-nav a:hover { color: #b9ccff; background-color: #2d2e38; }
+body.dark .site-header { border-color: #50515f; background-color: #20212a; }
+body.dark .main-nav a:hover { color: #b9ccff; background-color: #2d2e38; }
+body.dark .main-nav a.is-current {
+  color: #b9ccff;
+  background-color: #2d2e38;
+  box-shadow: inset 0 -3px 0 #b9ccff;
+}
+body.dark .menu-toggle { color: #b9ccff; border-color: #b9ccff; background-color: transparent; }
+body.dark .filter-button { color: #d8d8e2; border-color: #50515f; background-color: #2d2e38; }
+body.dark .filter-button:hover { color: #b9ccff; border-color: #b9ccff; }
+body.dark .filter-button.is-active { color: #20212a; border-color: #b9ccff; background-color: #b9ccff; }
 
 body.dark .content-section,
 body.dark .subscribe-section,
@@ -529,7 +627,7 @@ body.dark .form-message.is-success { color: #9fe3b8; background-color: #1f3d2c; 
 @media (max-width: 768px) {
   body { font-size: 16px; }
 
-  .site-header {
+  .hero {
     padding-top: 32px;
     padding-bottom: 24px;
   }
@@ -542,14 +640,16 @@ body.dark .form-message.is-success { color: #9fe3b8; background-color: #1f3d2c; 
     padding: 24px;
   }
 
-  /* 메뉴를 세로로 쌓고 링크마다 누를 여백을 줍니다. */
-  .site-nav {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
+  /* 메뉴를 버튼 뒤로 숨기고, 열면 막대 아래에 한 열로 펼칩니다. */
+  .menu-toggle { display: inline-flex; min-height: 44px; align-items: center; }
 
-  .site-nav a { padding: 8px 0; }
+  .site-header .main-nav { display: none; flex-basis: 100%; margin-left: 0; }
+  .site-header .main-nav.is-open { display: block; }
+
+  .main-nav ul { display: grid; gap: 4px; padding-bottom: 4px; }
+  .main-nav a { padding: 12px 14px; }
+
+  main section { scroll-margin-top: 80px; }
 
   /* 소개 글과 이미지를 위아래로 놓습니다. */
   .about-layout {
