@@ -194,6 +194,7 @@ function makeAlertSummary() {
 function handleStartClick() {
   alertFlow.hidden = false;
   showStep(1);
+  moveToSection('#alertFlow');
   alertTicker.focus();
 }
 
@@ -302,10 +303,39 @@ const deleteConfirmText = document.querySelector('#deleteConfirmText');
 const deleteCancel = document.querySelector('#deleteCancel');
 const deleteSubmit = document.querySelector('#deleteSubmit');
 
+const filterButtons = document.querySelectorAll('.filter-button');
+
 // 등록한 알림을 배열로 가집니다. 삭제할 때 찾을 수 있도록 번호를 하나씩 붙입니다.
 const registeredAlerts = [];
 let nextAlertId = 1;
 let pendingDeleteId = null;
+
+// 목록 필터: all(전체) · target(목표 가격 도달) · daily(시세 요약)
+let currentFilter = 'all';
+const filterNames = { target: '목표 가격 도달', daily: '시세 요약' };
+
+// 선택한 필터 조건에 맞는 알림만 골라냅니다.
+function getVisibleAlerts() {
+  return registeredAlerts.filter(function (alert) {
+    if (currentFilter === 'all') return true;
+    return alert.condition === currentFilter;
+  });
+}
+
+// 필터 버튼의 선택 표시(is-active)와 aria-pressed 를 currentFilter 에 맞춥니다.
+function updateFilterButtons() {
+  filterButtons.forEach(function (button) {
+    const selected = button.dataset.filter === currentFilter;
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function handleFilterClick(event) {
+  currentFilter = event.currentTarget.dataset.filter;
+  updateFilterButtons();
+  renderAlertList();
+}
 
 // 목록 아래 결과 문구를 결과 종류에 맞는 색으로 보여줍니다.
 function showListMessage(text, type) {
@@ -349,17 +379,29 @@ function createAlertItem(alert) {
   return item;
 }
 
-// 배열 내용대로 목록을 다시 그리고, 개수와 빈 목록 안내를 맞춥니다.
+// 필터에 맞는 알림만 다시 그리고, 표시 개수와 빈 결과 안내를 같은 기준으로 맞춥니다.
 function renderAlertList() {
+  const visibleAlerts = getVisibleAlerts();
+  const total = registeredAlerts.length;
+  const count = visibleAlerts.length;
+
   alertListItems.textContent = '';
-  registeredAlerts.forEach(function (alert) {
+  visibleAlerts.forEach(function (alert) {
     alertListItems.appendChild(createAlertItem(alert));
   });
 
-  const count = registeredAlerts.length;
-  alertListCount.textContent = count + '개';
+  alertListCount.textContent = currentFilter === 'all'
+    ? '전체 ' + total + '개'
+    : filterNames[currentFilter] + ' ' + count + '개 · 전체 ' + total + '개';
   alertListItems.hidden = count === 0;
   alertListEmpty.hidden = count > 0;
+
+  // 전체가 비었을 때와 선택한 조건의 결과만 없을 때를 다르게 안내합니다.
+  if (count === 0) {
+    alertListEmpty.textContent = total === 0
+      ? '등록한 알림이 없습니다.'
+      : filterNames[currentFilter] + ' 알림이 없습니다.';
+  }
 }
 
 // 등록 확정한 알림을 배열에 넣고 목록과 결과 문구를 갱신합니다.
@@ -374,13 +416,16 @@ function addRegisteredAlert() {
   };
   nextAlertId += 1;
   registeredAlerts.push(newAlert);
+  // 새로 등록한 알림이 필터에 가려지지 않도록 전체 보기로 되돌립니다.
+  currentFilter = 'all';
+  updateFilterButtons();
   renderAlertList();
   showListMessage('등록했습니다: ' + newAlert.summary, 'success');
 }
 
 // 완료 단계의 등록한 알림 보기: 목록 영역으로 이동합니다.
 function handleShowListClick() {
-  alertListSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  moveToSection('#alertList');
   alertListAdd.focus({ preventScroll: true });
 }
 
@@ -388,6 +433,7 @@ function handleShowListClick() {
 function handleListAddClick() {
   if (!agreeCheck.checked) {
     showListMessage('알림 수신에 동의한 뒤 등록할 수 있습니다.', 'error');
+    moveToSection('#settings');
     agreeCheck.focus();
     return;
   }
@@ -448,5 +494,65 @@ alertListAdd.addEventListener('click', handleListAddClick);
 deleteCancel.addEventListener('click', handleDeleteCancel);
 deleteSubmit.addEventListener('click', handleDeleteSubmit);
 deleteConfirm.addEventListener('close', handleDeleteClose);
+filterButtons.forEach(function (button) {
+  button.addEventListener('click', handleFilterClick);
+});
 
 renderAlertList();
+
+// 주요 메뉴: 주소의 hash 와 메뉴의 is-current · aria-current 를 같은 목적지로 맞춥니다.
+const mainNav = document.querySelector('#main-nav');
+const menuToggle = document.querySelector('#menu-toggle');
+const navLinks = document.querySelectorAll('.main-nav a');
+
+// 메뉴에 없는 영역은 그 영역이 속한 메뉴로 표시합니다. (알림 등록은 알림 설정에서 열립니다)
+const navAliases = { '#alertFlow': '#settings' };
+
+function updateCurrentNav() {
+  const rawHash = window.location.hash;
+  const hash = navAliases[rawHash] || rawHash;
+  const hasMatch = Array.prototype.some.call(navLinks, function (link) {
+    return link.getAttribute('href') === hash;
+  });
+
+  navLinks.forEach(function (link) {
+    // 주소에 hash 가 없거나 메뉴에 없는 값이면 첫 메뉴(서비스 소개)를 현재 위치로 봅니다.
+    const current = hasMatch ? link.getAttribute('href') === hash : link === navLinks[0];
+    link.classList.toggle('is-current', current);
+    if (current) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+
+// 버튼으로 다른 영역에 갈 때도 주소를 바꿔 현재 메뉴와 뒤로 가기가 맞게 합니다.
+function moveToSection(hash) {
+  if (window.location.hash === hash) {
+    document.querySelector(hash).scrollIntoView({ block: 'start' });
+  } else {
+    window.location.hash = hash;
+  }
+}
+
+// 모바일 메뉴: 열림 클래스 · 버튼 문구 · aria-expanded 를 한 번에 바꿉니다.
+function setMenuOpen(isOpen) {
+  mainNav.classList.toggle('is-open', isOpen);
+  menuToggle.textContent = isOpen ? '메뉴 닫기' : '메뉴 열기';
+  menuToggle.setAttribute('aria-expanded', String(isOpen));
+}
+
+menuToggle.addEventListener('click', function () {
+  setMenuOpen(!mainNav.classList.contains('is-open'));
+});
+
+// 목적지를 고르면 이동은 그대로 두고 펼친 메뉴만 닫습니다.
+navLinks.forEach(function (link) {
+  link.addEventListener('click', function () {
+    setMenuOpen(false);
+  });
+});
+
+window.addEventListener('hashchange', updateCurrentNav);
+updateCurrentNav();
