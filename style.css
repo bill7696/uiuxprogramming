@@ -465,6 +465,23 @@ input[type="email"].is-invalid:focus-visible {
   background-color: #e7f7ed;
 }
 
+/* 임시 보관·복구 안내. 안내 문구가 없으면 자리를 차지하지 않습니다. */
+.draft-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--surface-soft);
+}
+
+.draft-notice p { margin: 0; font-weight: 700; }
+.draft-notice:has(p:empty) { display: none; }
+
 /* 확인 팝업. 열렸을 때만 보이고 뒤는 어둡게 가립니다. */
 .flow-dialog {
   width: min(90vw, 420px);
@@ -634,6 +651,7 @@ body.dark .tab:hover { color: #fff; background-color: #3a3b4a; }
 body.dark .tab.is-active { color: #b9ccff; border-bottom-color: #b9ccff; }
 
 body.dark .flow-progress { color: #d8d8e2; }
+body.dark .draft-notice { border-color: #50515f; background-color: #363745; }
 body.dark .flow-summary { color: #f4f4f8; background-color: #3a3b4a; }
 body.dark .flow-summary.is-done { color: #9fe3b8; background-color: #1f3d2c; }
 body.dark .field-error { color: #ffb4b4; }
