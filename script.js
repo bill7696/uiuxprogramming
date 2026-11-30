@@ -119,6 +119,7 @@ function resetTabsAndPanels() {
   tabs.forEach(function (tab) {
     tab.classList.remove('is-active');
     tab.setAttribute('aria-selected', 'false');
+    tab.tabIndex = -1;
   });
   panels.forEach(function (panel) {
     panel.classList.remove('is-active');
@@ -132,6 +133,7 @@ function activateTab(clickedTab) {
   const targetPanel = document.querySelector(targetSelector);
   clickedTab.classList.add('is-active');
   clickedTab.setAttribute('aria-selected', 'true');
+  clickedTab.tabIndex = 0;
   targetPanel.classList.add('is-active');
   targetPanel.hidden = false;
 }
@@ -141,8 +143,33 @@ function handleTabClick(event) {
   activateTab(event.currentTarget);
 }
 
+// 방향키로 옆 탭을 고릅니다. 선택된 탭만 Tab 순서에 들어가고(tabIndex 0), 나머지는 방향키로 옮겨 갑니다.
+const tabKeySteps = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+function handleTabKeydown(event) {
+  const list = Array.prototype.slice.call(tabs);
+  const index = list.indexOf(event.currentTarget);
+  let nextIndex;
+
+  if (event.key in tabKeySteps) {
+    nextIndex = (index + tabKeySteps[event.key] + list.length) % list.length;
+  } else if (event.key === 'Home') {
+    nextIndex = 0;
+  } else if (event.key === 'End') {
+    nextIndex = list.length - 1;
+  } else {
+    return;
+  }
+
+  event.preventDefault();
+  resetTabsAndPanels();
+  activateTab(list[nextIndex]);
+  list[nextIndex].focus();
+}
+
 tabs.forEach(function (tab) {
   tab.addEventListener('click', handleTabClick);
+  tab.addEventListener('keydown', handleTabKeydown);
 });
 
 // 알림 등록 흐름: 알림 시작하기 버튼에서 들어와 종목 → 조건 → 확인 → 완료 순서로 진행합니다.
@@ -368,7 +395,7 @@ function createAlertItem(alert) {
 
   const deleteButton = document.createElement('button');
   deleteButton.type = 'button';
-  deleteButton.className = 'secondary-button alert-item-delete';
+  deleteButton.className = 'button secondary-button alert-item-delete';
   deleteButton.dataset.id = String(alert.id);
   deleteButton.textContent = '삭제';
   deleteButton.setAttribute('aria-label', alert.summary + ' 삭제');
@@ -552,6 +579,15 @@ navLinks.forEach(function (link) {
   link.addEventListener('click', function () {
     setMenuOpen(false);
   });
+});
+
+// 메뉴가 펼쳐진 상태에서 Esc 를 누르면 닫고 초점을 메뉴 버튼으로 돌려 놓습니다.
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape' || !mainNav.classList.contains('is-open')) {
+    return;
+  }
+  setMenuOpen(false);
+  menuToggle.focus();
 });
 
 window.addEventListener('hashchange', updateCurrentNav);
