@@ -187,6 +187,7 @@ const alertResult = document.querySelector('#alertResult');
 const alertConfirm = document.querySelector('#alertConfirm');
 const alertConfirmText = document.querySelector('#alertConfirmText');
 const alertDuplicateError = document.querySelector('#alertDuplicateError');
+const alertConditionTitle = document.querySelector('#alertConditionTitle');
 
 // 단계 번호에 맞는 영역 하나만 보이고 진행 표시를 맞춥니다.
 // save 가 true 이면 1~3단계로 옮길 때마다 작성 중인 내용을 임시 보관합니다. 복구할 때는 false 로 불러 다시 저장하지 않습니다.
@@ -198,6 +199,9 @@ function showStep(step, save = true) {
     item.hidden = Number(item.dataset.step) !== step;
   });
   alertProgress.textContent = step <= 3 ? step + ' / 3 · 등록 단계' : '등록 완료';
+  // 1단계를 건너뛰고 2단계에서 시작해도 어느 종목의 조건인지 알 수 있게 제목에 종목을 붙입니다.
+  const ticker = alertTicker.value.trim().toUpperCase();
+  alertConditionTitle.textContent = ticker ? ticker + ' 알림 조건' : '알림 조건';
   if (save && step <= 3) {
     saveDraft();
   }
@@ -225,11 +229,27 @@ function makeAlertSummary() {
 }
 
 // 진입: 동의 후 켜진 알림 시작하기 버튼을 누르면 흐름이 열립니다.
+// 알림 설정의 관심 종목에 이미 적은 종목이 있으면 1단계에 채우고 조건(2단계)부터 시작해 같은 종목을 두 번 쓰지 않게 합니다.
+// 종목을 바꾸려면 2단계의 이전 버튼으로 1단계에 돌아갑니다.
 function handleStartClick() {
+  // 등록을 마친 뒤 다시 시작하면 지난 알림의 값을 비우고 새로 씁니다.
+  if (currentStep === 4) {
+    resetAlertFlow();
+  }
+  const watchTicker = tickerInput.value.trim().toUpperCase();
+  if (watchTicker && alertTicker.value.trim() === '') {
+    alertTicker.value = watchTicker;
+  }
+  const hasTicker = alertTicker.value.trim() !== '';
+
   alertFlow.hidden = false;
-  showStep(1);
+  showStep(hasTicker ? 2 : 1);
   moveToSection('#alertFlow');
-  alertTicker.focus();
+  if (hasTicker) {
+    alertCondition.focus();
+  } else {
+    alertTicker.focus();
+  }
 }
 
 // 1단계 → 2단계: 종목 코드가 비어 있으면 현재 단계에 머뭅니다.
