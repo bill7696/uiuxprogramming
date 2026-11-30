@@ -189,11 +189,18 @@ const alertConfirmText = document.querySelector('#alertConfirmText');
 const alertDuplicateError = document.querySelector('#alertDuplicateError');
 
 // 단계 번호에 맞는 영역 하나만 보이고 진행 표시를 맞춥니다.
-function showStep(step) {
+// save 가 true 이면 1~3단계로 옮길 때마다 작성 중인 내용을 임시 보관합니다. 복구할 때는 false 로 불러 다시 저장하지 않습니다.
+let currentStep = 1;
+
+function showStep(step, save = true) {
+  currentStep = step;
   alertSteps.forEach(function (item) {
     item.hidden = Number(item.dataset.step) !== step;
   });
   alertProgress.textContent = step <= 3 ? step + ' / 3 · 등록 단계' : '등록 완료';
+  if (save && step <= 3) {
+    saveDraft();
+  }
 }
 
 // 입력창에 오류 표시를 붙이거나 뗍니다.
@@ -287,12 +294,15 @@ function handleConfirmCancel() {
 function handleConfirmSubmit() {
   alertConfirm.close();
   addRegisteredAlert();
+  // 등록에 성공했으니 작성 중이던 임시값은 지웁니다. 등록한 알림은 목록 저장소에 남습니다.
+  clearDraft();
   alertResult.textContent = alertSummary.textContent;
   showStep(4);
 }
 
-// 다시 등록하기: 등록 흐름의 입력·선택·오류·진행 상태만 처음으로 되돌립니다. 등록한 알림 목록은 그대로 둡니다.
-function handleRestartClick() {
+// 등록 흐름의 입력·선택·오류·진행 상태만 처음으로 되돌립니다. 등록한 알림 목록은 그대로 둡니다.
+function resetAlertFlow() {
+  clearDraft();
   alertTicker.value = '';
   alertCondition.value = 'target';
   targetPrice.value = '';
@@ -302,8 +312,13 @@ function handleRestartClick() {
   alertDuplicateError.textContent = '';
   alertSummary.textContent = '';
   alertResult.textContent = '';
-  showStep(1);
+  showStep(1, false);
   alertTicker.focus();
+}
+
+// 다시 등록하기: 완료 화면에서 새 알림을 처음부터 씁니다.
+function handleRestartClick() {
+  resetAlertFlow();
 }
 
 startButton.addEventListener('click', handleStartClick);
@@ -333,8 +348,38 @@ const deleteSubmit = document.querySelector('#deleteSubmit');
 const filterButtons = document.querySelectorAll('.filter-button');
 
 // 등록한 알림을 배열로 가집니다. 삭제할 때 찾을 수 있도록 번호를 하나씩 붙입니다.
+// 등록 확정한 알림은 localStorage 에 두어 새로고침하거나 다시 열어도 남게 합니다.
+const savedAlertsKey = 'price-alert-list-v1';
 const registeredAlerts = [];
 let nextAlertId = 1;
+
+function saveAlertList() {
+  try {
+    localStorage.setItem(savedAlertsKey, JSON.stringify(registeredAlerts));
+  } catch (error) {
+    showListMessage('등록한 알림을 이 브라우저에 저장하지 못했습니다. 새로고침하면 목록이 사라질 수 있습니다.', 'error');
+  }
+}
+
+// 읽을 수 없거나 모양이 다른 값은 건너뛰고 빈 목록으로 시작합니다.
+function loadAlertList() {
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(savedAlertsKey));
+  } catch (error) {
+    saved = null;
+  }
+  if (!Array.isArray(saved)) {
+    return;
+  }
+  saved.forEach(function (alert) {
+    if (alert && Number.isInteger(alert.id) && typeof alert.summary === 'string'
+        && (alert.condition === 'target' || alert.condition === 'daily')) {
+      registeredAlerts.push(alert);
+      nextAlertId = Math.max(nextAlertId, alert.id + 1);
+    }
+  });
+}
 let pendingDeleteId = null;
 
 // 목록 필터: all(전체) · target(목표 가격 도달) · daily(시세 요약)
@@ -443,6 +488,7 @@ function addRegisteredAlert() {
   };
   nextAlertId += 1;
   registeredAlerts.push(newAlert);
+  saveAlertList();
   // 새로 등록한 알림이 필터에 가려지지 않도록 전체 보기로 되돌립니다.
   currentFilter = 'all';
   updateFilterButtons();
@@ -484,6 +530,7 @@ function handleDeleteSubmit() {
     return alert.id === pendingDeleteId;
   });
   const removed = registeredAlerts.splice(index, 1)[0];
+  saveAlertList();
   pendingDeleteId = null;
   deleteConfirm.close();
   renderAlertList();
@@ -525,6 +572,7 @@ filterButtons.forEach(function (button) {
   button.addEventListener('click', handleFilterClick);
 });
 
+loadAlertList();
 renderAlertList();
 
 // 주요 메뉴: 주소의 hash 와 메뉴의 is-current · aria-current 를 같은 목적지로 맞춥니다.
@@ -592,3 +640,116 @@ document.addEventListener('keydown', function (event) {
 
 window.addEventListener('hashchange', updateCurrentNav);
 updateCurrentNav();
+
+// 작성 중 임시 보관: 알림 등록 1~3단계의 입력·선택·단계를 sessionStorage 에 두고,
+// 같은 탭에서 새로고침하면 작성하던 단계로 불러옵니다. 등록 확정이나 처음부터 입력하기를 누르면 지웁니다.
+const draftKey = 'price-alert-draft-v1';
+const draftStatus = document.querySelector('#draftStatus');
+const draftDiscard = document.querySelector('#draftDiscard');
+
+function getDraftValues() {
+  return {
+    agreed: agreeCheck.checked,
+    ticker: alertTicker.value,
+    condition: alertCondition.value,
+    price: targetPrice.value,
+    step: currentStep
+  };
+}
+
+// 아무것도 쓰지 않은 기본 상태는 보관하지 않습니다.
+function hasDraftInput(draft) {
+  return Boolean(draft.ticker.trim() || draft.price || draft.condition !== 'target' || draft.step > 1);
+}
+
+function saveDraft() {
+  if (alertFlow.hidden || currentStep > 3) {
+    return;
+  }
+  const draft = getDraftValues();
+  if (!hasDraftInput(draft)) {
+    clearDraft();
+    return;
+  }
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    const savedMessage = '작성 중인 알림을 임시 보관했습니다.';
+    if (draftStatus.textContent !== savedMessage) {
+      draftStatus.textContent = savedMessage;
+    }
+    draftDiscard.hidden = false;
+  } catch (error) {
+    draftStatus.textContent = '작성 중인 알림을 임시 보관하지 못했습니다. 새로고침하면 입력한 내용이 사라질 수 있습니다.';
+  }
+}
+
+function readDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (!draft || typeof draft.ticker !== 'string') {
+      return null;
+    }
+    return draft;
+  } catch (error) {
+    return null;
+  }
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(draftKey);
+  } catch (error) {
+    // 저장소에 접근할 수 없으면 지울 것도 없습니다.
+  }
+  draftDiscard.hidden = true;
+  draftStatus.textContent = '';
+}
+
+// 값을 먼저 채우고, 앞 단계의 조건을 통과한 단계까지만 엽니다. 3단계는 요약도 다시 만듭니다.
+function restoreDraft() {
+  const draft = readDraft();
+  if (!draft) {
+    return;
+  }
+
+  agreeCheck.checked = true;
+  handleAgreeChange();
+  alertTicker.value = draft.ticker.slice(0, 10);
+  alertCondition.value = draft.condition === 'daily' ? 'daily' : 'target';
+  targetPrice.value = alertCondition.value === 'target' ? String(draft.price || '') : '';
+  handleConditionChange();
+
+  const hasTicker = alertTicker.value.trim() !== '';
+  const hasPrice = alertCondition.value === 'daily' || Number(targetPrice.value) > 0;
+  let step = [1, 2, 3].includes(draft.step) ? draft.step : 1;
+  if (!hasTicker) {
+    step = 1;
+  } else if (step === 3 && !hasPrice) {
+    step = 2;
+  }
+  if (step === 3) {
+    alertSummary.textContent = makeAlertSummary();
+  }
+
+  alertFlow.hidden = false;
+  showStep(step, false);
+  draftStatus.textContent = '작성하던 알림을 불러왔습니다. ' + step + '단계부터 이어서 작성하세요.';
+  draftDiscard.hidden = false;
+
+  // 주소가 알림 등록이면, 불러오기 전에는 숨어 있던 영역이라 다시 그 위치로 이동합니다.
+  if (window.location.hash === '#alertFlow') {
+    alertFlow.scrollIntoView({ block: 'start' });
+  }
+}
+
+// 처음부터 입력하기: 임시값과 입력을 지우고 빈 1단계를 엽니다. 등록한 알림 목록은 그대로입니다.
+draftDiscard.addEventListener('click', function () {
+  resetAlertFlow();
+  draftStatus.textContent = '처음부터 입력할 수 있습니다.';
+});
+
+alertTicker.addEventListener('input', saveDraft);
+alertCondition.addEventListener('change', saveDraft);
+targetPrice.addEventListener('input', saveDraft);
+
+restoreDraft();
