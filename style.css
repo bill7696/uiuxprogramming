@@ -451,6 +451,18 @@ input[type="email"].is-invalid:focus-visible {
   margin-top: 20px;
 }
 
+/* 3단계 요약 위의 "등록 전" 표시. 완료 화면의 초록 요약과 헷갈리지 않게 합니다. */
+.flow-state {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 10px;
+  border: 1px dashed var(--muted);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .flow-summary {
   margin: 0;
   padding: 12px 14px;
@@ -651,6 +663,7 @@ body.dark .tab:hover { color: #fff; background-color: #3a3b4a; }
 body.dark .tab.is-active { color: #b9ccff; border-bottom-color: #b9ccff; }
 
 body.dark .flow-progress { color: #d8d8e2; }
+body.dark .flow-state { color: #d8d8e2; border-color: #d8d8e2; }
 body.dark .draft-notice { border-color: #50515f; background-color: #363745; }
 body.dark .flow-summary { color: #f4f4f8; background-color: #3a3b4a; }
 body.dark .flow-summary.is-done { color: #9fe3b8; background-color: #1f3d2c; }

@@ -733,7 +733,10 @@ function restoreDraft() {
 
   alertFlow.hidden = false;
   showStep(step, false);
-  draftStatus.textContent = '작성하던 알림을 불러왔습니다. ' + step + '단계부터 이어서 작성하세요.';
+  // 3단계 요약을 등록 완료 안내로 읽지 않도록, 아직 등록 전이라는 점을 함께 알립니다.
+  draftStatus.textContent = step === 3
+    ? '작성하던 알림을 불러왔습니다. 아직 등록 전이니 3단계에서 알림 등록을 눌러 주세요.'
+    : '작성하던 알림을 불러왔습니다. ' + step + '단계부터 이어서 작성하세요.';
   draftDiscard.hidden = false;
 
   // 주소가 알림 등록이면, 불러오기 전에는 숨어 있던 영역이라 다시 그 위치로 이동합니다.
