@@ -658,6 +658,17 @@ document.addEventListener('keydown', function (event) {
   menuToggle.focus();
 });
 
+// 첫 화면 시작 버튼: 링크가 알림 설정으로 이동하고, 초점은 관심 종목 칸에 둬 바로 입력하게 합니다.
+const heroStart = document.querySelector('#heroStart');
+
+function handleHeroStartClick(event) {
+  event.preventDefault();
+  moveToSection('#settings');
+  tickerInput.focus({ preventScroll: true });
+}
+
+heroStart.addEventListener('click', handleHeroStartClick);
+
 window.addEventListener('hashchange', updateCurrentNav);
 updateCurrentNav();
 
