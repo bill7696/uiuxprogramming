@@ -133,11 +133,20 @@ h3 { margin-bottom: 10px; font-size: 20px; }
   letter-spacing: .08em;
 }
 
+.hero-target {
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
 .header-description {
   margin-bottom: 28px;
   color: var(--muted);
   font-size: 18px;
 }
+
+/* 첫 화면의 시작 버튼. 링크지만 버튼과 같은 모양으로 보이게 밑줄을 지웁니다. */
+.hero-start { text-decoration: none; }
 
 /* 각 section을 하나의 카드 영역으로 구분합니다. */
 .content-section {
